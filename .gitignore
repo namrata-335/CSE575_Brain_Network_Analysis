@@ -1,0 +1,4 @@
+data/normalized/
+data/full_features.csv
+__pycache__/
+*.pyc
