@@ -144,6 +144,8 @@ def main():
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--inner", type=int, default=3)
     ap.add_argument("--n-perm", type=int, default=100)
+    ap.add_argument("--perm-repeats", type=int, default=0,
+                    help="CV repeats inside the permutation test (default: same as --repeats)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-jobs", type=int, default=-1)
     ap.add_argument("--quick", action="store_true", help="tiny run to smoke-test")
@@ -216,13 +218,17 @@ def main():
     fs, model = PRIMARY
     cols = [c for g in FEATURE_SETS[fs] for c in cols_of[g]]
     X = df[cols].values.astype(float)
-    obs = np.mean([r["bal_acc"] for r in nested_cv(X, y, model, a.outer, 1, a.inner, a.seed, a.quick, a.n_jobs)])
+    # observed score and every permuted score use the SAME protocol (same number of
+    # repeats, same splits), so the p-value compares like with like and matches
+    # the headline number in metrics.csv.
+    pr = a.perm_repeats or a.repeats
+    obs = np.mean([r["bal_acc"] for r in nested_cv(X, y, model, a.outer, pr, a.inner, a.seed, a.quick, a.n_jobs)])
     rng = np.random.RandomState(a.seed)
     null = []
     for i in range(a.n_perm):
         yp = rng.permutation(y)   # labels shuffled; features untouched
         null.append(np.mean([r["bal_acc"] for r in
-                             nested_cv(X, yp, model, a.outer, 1, a.inner, a.seed, a.quick, a.n_jobs)]))
+                             nested_cv(X, yp, model, a.outer, pr, a.inner, a.seed, a.quick, a.n_jobs)]))
         if (i + 1) % 10 == 0:
             print(f"[{time.time()-t0:6.0f}s] permutation {i+1}/{a.n_perm}")
     null = np.array(null)
