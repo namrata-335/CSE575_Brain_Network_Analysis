@@ -72,7 +72,7 @@ def make_model(name, quick=False):
     elif name == "l1_logreg":
         est = Pipeline([("scale", StandardScaler()),
                         ("clf", LogisticRegression(penalty="l1", solver="liblinear",
-                                                   max_iter=2000))])
+                                                   max_iter=2000, random_state=0))])
         grid = {"clf__C": [0.05, 0.1, 0.5, 1.0]}
         if quick:
             grid = {"clf__C": [0.1]}
