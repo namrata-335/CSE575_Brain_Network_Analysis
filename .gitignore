@@ -3,3 +3,4 @@ data/full_features.csv
 __pycache__/
 *.pyc
 results/
+results_quick/

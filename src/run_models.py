@@ -139,7 +139,8 @@ def nested_cv(X, y, model_name, n_outer, n_repeats, inner_splits, seed, quick, n
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/full_features.csv")
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default=None,
+                    help="output directory (default: results, or results_quick with --quick)")
     ap.add_argument("--outer", type=int, default=5)
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--inner", type=int, default=3)
@@ -152,6 +153,8 @@ def main():
     a = ap.parse_args()
     if a.quick:
         a.repeats, a.n_perm = 1, 5
+    if a.out is None:  # keep smoke-test output away from the real results
+        a.out = "results_quick" if a.quick else "results"
     os.makedirs(a.out, exist_ok=True)
 
     df = pd.read_csv(a.data)
