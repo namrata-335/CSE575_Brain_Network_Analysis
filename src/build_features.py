@@ -1,110 +1,161 @@
-"""
-One script: normalized .mat files -> edge betweenness features -> merged with
-Namrata's features -> labelled with Sex -> data/full_features.csv
-
-Usage (run from the repo root):
-    python src/build_features.py
-
-Optional overrides:
-    python src/build_features.py --mat-dir data/normalized \
-        --features data/organized_brain_features.xlsx \
-        --labels data/Subject_Data.xlsx --out data/full_features.csv
-"""
 import argparse
-import glob
-import os
 import re
-import sys
+from pathlib import Path
 
 import bct
 import numpy as np
 import pandas as pd
-import scipy.io as sio
-
-N = 70
+from scipy.io import loadmat
 
 
-def subject_id(text):
-    m = re.search(r"M\d+", str(text))
-    return m.group(0) if m else None
+NUM_NODES = 70
+
+def get_subject_id(value):
+    match = re.search(r"M\d+", str(value))
+    return match.group(0) if match else None
 
 
-def load_matrix(path):
-    mat = sio.loadmat(path)
-    keys = [k for k in mat if not k.startswith("__")]
-    if len(keys) != 1:
-        raise ValueError(f"expected one variable, found {keys}")
-    arr = mat[keys[0]]
-    if hasattr(arr, "toarray"):
-        arr = arr.toarray()
-    return np.asarray(arr, dtype=float)
+def read_matrix(path):
+    data = loadmat(path)
+    variables = [key for key in data if not key.startswith("__")]
+
+    if len(variables) != 1:
+        raise ValueError(f"Expected one matrix in {path.name}, found {variables}")
+
+    matrix = data[variables[0]]
+    if hasattr(matrix, "toarray"):
+        matrix = matrix.toarray()
+
+    return np.asarray(matrix, dtype=float)
 
 
-def ebc_vector(W):
-    if W.shape != (N, N):
-        raise ValueError(f"expected {N}x{N}, got {W.shape}")
-    W = (W + W.T) / 2.0  # normalized matrices are directed; EBC needs undirected
-    np.fill_diagonal(W, 0)
-    L = bct.weight_conversion(W, "lengths")  # betweenness wants lengths, not weights
-    EBC, _ = bct.edge_betweenness_wei(L)
-    return EBC[np.triu_indices(N, k=1)]
+def edge_betweenness_features(matrix):
+    if matrix.shape != (NUM_NODES, NUM_NODES):
+        raise ValueError(f"Expected a {NUM_NODES}x{NUM_NODES} matrix, got {matrix.shape}")
+
+    # connections as undirected
+    weights = (matrix + matrix.T) / 2
+    np.fill_diagonal(weights, 0)
+
+    # shortest-path using distances, not connection strengths.
+    lengths = bct.weight_conversion(weights, "lengths")
+    betweenness, _ = bct.edge_betweenness_wei(lengths)
+
+    upper_triangle = np.triu_indices(NUM_NODES, k=1)
+    return betweenness[upper_triangle]
+
+
+def build_edge_table(mat_dir):
+    files = sorted(mat_dir.rglob("*.mat"))
+    if not files:
+        raise FileNotFoundError(f"No .mat files found in {mat_dir}")
+
+    upper_triangle = np.triu_indices(NUM_NODES, k=1)
+    feature_names = [
+        f"ebc_pair_{i + 1}_{j + 1}"
+        for i, j in zip(*upper_triangle)
+    ]
+
+    ids = []
+    values = []
+    failures = []
+
+    for path in files:
+        try:
+            subject = get_subject_id(path.name)
+            if subject is None:
+                raise ValueError("No subject ID in filename")
+
+            matrix = read_matrix(path)
+            values.append(edge_betweenness_features(matrix))
+            ids.append(subject)
+        except Exception as error:
+            failures.append((path.name, str(error)))
+
+    print(f"Calculated edge betweenness for {len(ids)} subjects")
+    for filename, message in failures:
+        print(f"  Failed {filename}: {message}")
+
+    if not ids:
+        raise ValueError("None of the input matrices could be processed")
+
+    edges = pd.DataFrame(values, columns=feature_names)
+    edges.insert(0, "Subject_ID", ids)
+
+    duplicates = edges.loc[edges["Subject_ID"].duplicated(), "Subject_ID"]
+    if not duplicates.empty:
+        raise ValueError(f"Duplicate .mat subject IDs: {duplicates.tolist()}")
+
+    return edges
+
+
+def load_existing_features(path):
+    features = pd.read_excel(path)
+    features["Subject_ID"] = features["Subject_ID"].map(get_subject_id)
+
+    if features["Subject_ID"].isna().any():
+        raise ValueError("Some subjects in the features spreadsheet have no valid ID")
+    if features["Subject_ID"].duplicated().any():
+        raise ValueError("Duplicate subject IDs in the features spreadsheet")
+
+    return features
+
+
+def load_labels(path):
+    labels = pd.read_excel(path)
+    labels = labels.loc[labels["match"] == True, ["metainfo", "Sex"]].copy()
+    labels["Subject_ID"] = labels["metainfo"].map(get_subject_id)
+    labels = labels.dropna(subset=["Subject_ID"])
+
+    if labels["Subject_ID"].duplicated().any():
+        raise ValueError("Duplicate subject IDs in the matched label rows")
+
+    return labels[["Subject_ID", "Sex"]]
+
+
+def combine_features(features, edges, labels):
+    combined = features.merge(edges, on="Subject_ID", how="outer", indicator=True)
+
+    missing_matrix = combined.loc[combined["_merge"] == "left_only", "Subject_ID"]
+    missing_features = combined.loc[combined["_merge"] == "right_only", "Subject_ID"]
+
+    if not missing_matrix.empty:
+        print(f"No matrix for {len(missing_matrix)} subjects: {missing_matrix.tolist()}")
+    if not missing_features.empty:
+        print(f"No original features for {len(missing_features)} subjects: {missing_features.tolist()}")
+
+
+    combined = combined.loc[combined["_merge"] == "both"].drop(columns="_merge")
+    combined = combined.merge(labels, on="Subject_ID", how="left", validate="one_to_one")
+
+    missing_labels = combined.loc[combined["Sex"].isna(), "Subject_ID"]
+    if not missing_labels.empty:
+        print(f"No sex label for: {missing_labels.tolist()}")
+        combined = combined.dropna(subset=["Sex"])
+
+    return combined
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--mat-dir", default="data/normalized")
-    p.add_argument("--features", default="data/organized_brain_features.xlsx")
-    p.add_argument("--labels", default="data/Subject_Data.xlsx")
-    p.add_argument("--out", default="data/full_features.csv")
-    a = p.parse_args()
+    parser = argparse.ArgumentParser(description="Create the full labeled feature table")
+    parser.add_argument("--mat-dir", default="data/normalized")
+    parser.add_argument("--features", default="data/organized_brain_features.xlsx")
+    parser.add_argument("--labels", default="data/Subject_Data.xlsx")
+    parser.add_argument("--out", default="data/full_features.csv")
+    args = parser.parse_args()
 
-    files = sorted(glob.glob(os.path.join(a.mat_dir, "**", "*.mat"), recursive=True))
-    if not files:
-        sys.exit(f"No .mat files under {a.mat_dir}")
+    edges = build_edge_table(Path(args.mat_dir))
+    features = load_existing_features(args.features)
+    labels = load_labels(args.labels)
+    combined = combine_features(features, edges, labels)
 
-    iu = np.triu_indices(N, k=1)
-    names = [f"ebc_pair_{i+1}_{j+1}" for i, j in zip(*iu)]
-    rows, ids, failed = [], [], []
-    for f in files:
-        sid = subject_id(os.path.basename(f))
-        try:
-            if sid is None:
-                raise ValueError("no subject ID (M########) in filename")
-            rows.append(ebc_vector(load_matrix(f)))
-            ids.append(sid)
-        except Exception as e:
-            failed.append((os.path.basename(f), str(e)))
-    ebc = pd.DataFrame(rows, columns=names)
-    ebc.insert(0, "Subject_ID", ids)
-    if ebc["Subject_ID"].duplicated().any():
-        dups = ebc.loc[ebc["Subject_ID"].duplicated(), "Subject_ID"].tolist()
-        sys.exit(f"Duplicate subjects among .mat files: {dups}")
-    print(f"EBC computed for {len(ebc)} subjects ({len(failed)} failed)")
-    for f, e in failed:
-        print(f"  FAILED {f}: {e}")
+    output = Path(args.out)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    combined.to_csv(output, index=False)
 
-    feats = pd.read_excel(a.features)
-    feats["Subject_ID"] = feats["Subject_ID"].map(subject_id)
-    full = feats.merge(ebc, on="Subject_ID", how="outer", indicator=True)
-    for side, label in [("left_only", "in features file but no .mat file"),
-                        ("right_only", "has .mat file but not in features file")]:
-        miss = full.loc[full["_merge"] == side, "Subject_ID"].tolist()
-        if miss:
-            print(f"  WARNING {len(miss)} subject(s) {label}: {miss}")
-    full = full[full["_merge"] == "both"].drop(columns="_merge")
-
-    lab = pd.read_excel(a.labels)
-    lab = lab[lab["match"] == True].copy()  # noqa: E712
-    lab["Subject_ID"] = lab["metainfo"].map(subject_id)
-    full = full.merge(lab[["Subject_ID", "Sex"]], on="Subject_ID", how="left")
-    if full["Sex"].isna().any():
-        print(f"  WARNING no label for: {full.loc[full['Sex'].isna(), 'Subject_ID'].tolist()}")
-        full = full.dropna(subset=["Sex"])
-
-    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-    full.to_csv(a.out, index=False)
-    print(f"Wrote {a.out}: {len(full)} subjects x {full.shape[1] - 2} features "
-          f"(+ Subject_ID, Sex). Sex counts: {full['Sex'].value_counts().to_dict()}")
+    feature_count = len(combined.columns) - 2  
+    print(f"Saved {output}: {len(combined)} subjects, {feature_count} features")
+    print(f"Sex counts: {combined['Sex'].value_counts().to_dict()}")
 
 
 if __name__ == "__main__":
