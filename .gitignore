@@ -5,4 +5,4 @@ __pycache__/
 results_quick/
 .venv/
 .DS_Store
-results/check
+results_check/

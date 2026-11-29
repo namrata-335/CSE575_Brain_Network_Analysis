@@ -1,3 +1,6 @@
+
+
+--------------------------------------------------
 Head of the Fold Scores:
   feature_set      model  ...       auc                         best_params
 0         all  svm_kbest  ...  0.592308   {'clf__C': 0.1, 'select__k': 400}
@@ -84,3 +87,25 @@ t-statistic: -6.78267
 p-value: 2.571044929092385e-07
 Difference between our mean accuracy and the paper's accuracy: -0.34368
 Difference between our mean accuracy and the baseline accuracy: 0.02492
+
+
+--------------------------------------------------
+Number of Fold Scores: 25
+SVM_nosel vs SVM_kbest Report:
+Mean Difference (nosel - kbest): 0.04592
+Standard Deviation: 0.09731
+Variance: 0.00947
+Standard Error: 0.01946
+Corrected Standard Error: 0.05240
+Degrees of Freedom: 24
+Critical Value (95%): 2.06390
+t-statistic: 0.87633
+One-tail area: 0.19477
+Two-sided p-value: 0.38954
+Decision (alpha = 0.05): Fail to Reject H0
+95% CI (Corrected Standard Error): (-0.06223, 0.15408)
+Width of Interval: 0.21631
+Interval contains 0: True
+
+
+--------------------------------------------------

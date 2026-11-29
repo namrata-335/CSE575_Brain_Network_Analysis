@@ -18,6 +18,9 @@ def calculation():
 
     head = df.head()
     shape = df.shape
+
+    print("\n")
+    print("--------------------------------------------------")
     
 
     print("Head of the Fold Scores:")
@@ -185,8 +188,81 @@ def calculation():
     print(f"Difference between our mean accuracy and the paper's accuracy: {paper_compare:.5f}")
     print(f"Difference between our mean accuracy and the baseline accuracy: {baseline_compare:.5f}")
 
+    print("\n")
+    print("--------------------------------------------------")
+
     # Plots
     errorbar_plot_part3(mean_acc, lower_bound_acc, upper_bound_acc, BASELINE)
+
+    # Part 4 - SVM_kbest vs SVM_nosel
+
+    # Calculation
+    svm_kbest = df[(df['model'] == "svm_kbest") & (df["feature_set"] == "all")]
+    svm_nosel = df[(df['model'] == "svm_nosel") & (df["feature_set"] == "all")]
+    svm_all = df[((df['model'] == "svm_kbest") | (df['model'] == "svm_nosel")) & (df["feature_set"] == "all")]
+
+    try:
+        if len(svm_kbest) == len(svm_nosel):
+            print(f"Number of Fold Scores: {len(svm_kbest)}")
+            sum_folds = len(svm_kbest)
+        else:
+            raise ValueError("Number of Fold must be equal")
+
+    except ValueError as err:
+        print(f"Error: {err}")
+
+    list_of_difference = []
+
+    for i in range(len(svm_kbest)):
+        # print(i)
+
+        x = svm_kbest['bal_acc'].iloc[i]
+        y = svm_nosel['bal_acc'].iloc[i]
+
+        diff = y - x
+
+        list_of_difference.append(diff)
+
+    mean_difference = sample_mean(list_of_difference)
+    deviation_difference = sample_deviation(list_of_difference)
+    variance_difference = sample_variance(list_of_difference)
+    standard_error_difference = standard_error(deviation_difference, sum_folds)
+    corrected_standard_errror_difference = corrected_standard_error(variance_difference, ratio, sum_folds)
+    dg_freedom_diff = degrees_of_freedom(sum_folds)
+    t_difference = t_statistic(mean_difference, 0, corrected_standard_errror_difference)
+    critical_value_difference = critical_value_95(dg_freedom_diff)
+    one_tail_diff = one_sided_p_value(abs(t_difference), dg_freedom_diff, "above")
+    p_value_diff = 2 * one_tail_diff
+    reject = one_tail_diff < 0.025
+    lower_bound_difference, upper_bound_difference = ci_corrected(mean_difference, corrected_standard_errror_difference, critical_value_difference)
+    width_diff = width_of_interval(lower_bound_difference, upper_bound_difference)
+    contains_0 = contains_benchmark(lower_bound_difference, upper_bound_difference, 0)
+
+    if reject:
+        decision_difference = "Reject H0"
+    else:
+        decision_difference = "Fail to Reject H0"
+
+    # Print Results
+    print("SVM_nosel vs SVM_kbest Report:")
+    print(f"Mean Difference (nosel - kbest): {mean_difference:.5f}")
+    print(f"Standard Deviation: {deviation_difference:.5f}")
+    print(f"Variance: {variance_difference:.5f}")
+    print(f"Standard Error: {standard_error_difference:.5f}")
+    print(f"Corrected Standard Error: {corrected_standard_errror_difference:.5f}")
+    print(f"Degrees of Freedom: {dg_freedom_diff}")
+    print(f"Critical Value (95%): {critical_value_difference:.5f}")
+    print(f"t-statistic: {t_difference:.5f}")
+    print(f"One-tail area: {one_tail_diff:.5f}")
+    print(f"Two-sided p-value: {p_value_diff:.5f}")
+    print(f"Decision (alpha = 0.05): {decision_difference}")
+    print(f"95% CI (Corrected Standard Error): ({lower_bound_difference:.5f}, {upper_bound_difference:.5f})")
+    print(f"Width of Interval: {width_diff:.5f}")
+    print(f"Interval contains 0: {contains_0}")
+
+    print("\n")
+    print("--------------------------------------------------")
+
 
 
     
