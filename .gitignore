@@ -1,0 +1,8 @@
+data/normalized/
+data/full_features.csv
+__pycache__/
+*.pyc
+results_quick/
+.venv/
+.DS_Store
+results_check/

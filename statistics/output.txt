@@ -1,0 +1,111 @@
+
+
+--------------------------------------------------
+Head of the Fold Scores:
+  feature_set      model  ...       auc                         best_params
+0         all  svm_kbest  ...  0.592308   {'clf__C': 0.1, 'select__k': 400}
+1         all  svm_kbest  ...  0.523077    {'clf__C': 0.1, 'select__k': 25}
+2         all  svm_kbest  ...  0.676923  {'clf__C': 0.01, 'select__k': 400}
+3         all  svm_kbest  ...  0.876923  {'clf__C': 0.01, 'select__k': 400}
+4         all  svm_kbest  ...  0.766667   {'clf__C': 0.1, 'select__k': 100}
+
+[5 rows x 9 columns]
+Shape of the Data:
+(400, 9)
+Information about the fold scores data:
+<class 'pandas.DataFrame'>
+RangeIndex: 400 entries, 0 to 399
+Data columns (total 9 columns):
+ #   Column       Non-Null Count  Dtype  
+---  ------       --------------  -----  
+ 0   feature_set  400 non-null    str    
+ 1   model        400 non-null    str    
+ 2   repeat       400 non-null    int64  
+ 3   fold         400 non-null    int64  
+ 4   n_test       400 non-null    int64  
+ 5   bal_acc      400 non-null    float64
+ 6   acc          400 non-null    float64
+ 7   auc          400 non-null    float64
+ 8   best_params  400 non-null    str    
+dtypes: float64(3), int64(3), str(3)
+memory usage: 28.3 KB
+
+
+--------------------------------------------------
+Shape of the Filtered Data:
+(25, 9)
+
+
+--------------------------------------------------
+Balance Accuracy Report:
+Number of Scores: 25
+Mean Balanced Accuracy: 0.57659
+Standard Deviation: 0.09540
+Variance: 0.00910
+Average Test Set Size (n2): 22.80000
+Average Train Set Size (n1): 91.20000
+Train-Test Ratio: 0.25000
+Standard Error: 0.01908
+Corrected Standard Error: 0.05138
+Degrees of Freedom: 24
+Critical Value (95% CI):  2.06390
+95% CI (Standard Error): (0.53721, 0.61597)
+95% CI (Corrected Standard Error): (0.47056, 0.68262)
+Width of Interval: 0.21207
+Corrected Interval contains the benchmark (0.50): Yes
+t-statistic: 1.49080
+p-value: 0.07452
+Gap From Chance (0.50) to Score: 0.07659
+
+
+--------------------------------------------------
+Shuffled Random Test
+10000 Permutations Report
+Number of Permutations above or equal to our model: 360
+Observed Score from Model: 0.57659
+Mean Balanced Accuracy (Luck Scores): 0.50022
+Standard Deviation (Luck Scores): 0.04123
+Variance (Luck Scores): 0.00170
+p-value: 0.03610
+Standard Error of p: 0.00187
+95% CI for p (Monte Carlo): (0.03244, 0.03975)
+Significance: Significant
+
+
+--------------------------------------------------
+Plain Accuracy Report:
+Number of Scores: 25
+Mean Accuracy: 0.58632
+Standard Deviation: 0.09409
+Variance: 0.00885
+Standard Error: 0.01882
+Corrected Standard Error: 0.05067
+95% Confidence Interval: (0.48175, 0.69090)
+Width of Interval: 0.20915
+Interval contains the 93% (as the paper): No
+t-statistic: -6.78267
+p-value: 2.571044929092385e-07
+Difference between our mean accuracy and the paper's accuracy: -0.34368
+Difference between our mean accuracy and the baseline accuracy: 0.02492
+
+
+--------------------------------------------------
+Number of Fold Scores: 25
+SVM_nosel vs SVM_kbest Report:
+Mean Difference (nosel - kbest): 0.04592
+Standard Deviation: 0.09731
+Variance: 0.00947
+Standard Error: 0.01946
+Corrected Standard Error: 0.05240
+Degrees of Freedom: 24
+Critical Value (95%): 2.06390
+t-statistic: 0.87633
+One-tail area: 0.19477
+Two-sided p-value: 0.38954
+Decision (alpha = 0.05): Fail to Reject H0
+95% CI (Corrected Standard Error): (-0.06223, 0.15408)
+Width of Interval: 0.21631
+Interval contains 0: True
+
+
+--------------------------------------------------
