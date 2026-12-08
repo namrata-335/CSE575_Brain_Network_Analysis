@@ -1,14 +1,10 @@
 from pathlib import Path
-import zipfile, io
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 ROOT=Path(__file__).resolve().parent
-ZIP=ROOT.parent/'CSE575_Brain_Network_Analysis-main.zip'
-with zipfile.ZipFile(ZIP) as z:
-    path=next(p for p in z.namelist() if p.endswith('/results/selected_features.csv'))
-    df=pd.read_csv(io.BytesIO(z.read(path)))
+df=pd.read_csv(ROOT/'results'/'selected_features.csv')
 top=df.sort_values('svm_kbest_selected_freq',ascending=False).head(20).iloc[::-1]
 colors={'comm':'#487EA7','ebc':'#E3A35A','cluster':'#7BAA91','pagerank':'#B68DBD'}
 labels={'comm':'Communicability','ebc':'Edge betweenness','cluster':'Clustering coefficient','pagerank':'PageRank'}

@@ -9,6 +9,7 @@ from scipy.io import loadmat
 
 
 NUM_NODES = 70
+ROOT = Path(__file__).resolve().parent.parent
 
 def get_subject_id(value):
     match = re.search(r"M\d+", str(value))
@@ -90,7 +91,7 @@ def build_edge_table(mat_dir):
 
 
 def load_existing_features(path):
-    features = pd.read_excel(path)
+    features = pd.read_csv(path) if str(path).endswith(".csv") else pd.read_excel(path)
     features["Subject_ID"] = features["Subject_ID"].map(get_subject_id)
 
     if features["Subject_ID"].isna().any():
@@ -138,10 +139,10 @@ def combine_features(features, edges, labels):
 
 def main():
     parser = argparse.ArgumentParser(description="Create the full labeled feature table")
-    parser.add_argument("--mat-dir", default="data/normalized")
-    parser.add_argument("--features", default="data/organized_brain_features.xlsx")
-    parser.add_argument("--labels", default="data/Subject_Data.xlsx")
-    parser.add_argument("--out", default="data/full_features.csv")
+    parser.add_argument("--mat-dir", default=str(ROOT / "data" / "normalized"))
+    parser.add_argument("--features", default=str(ROOT / "data" / "organized_brain_features.xlsx"))
+    parser.add_argument("--labels", default=str(ROOT / "data" / "Subject_Data.xlsx"))
+    parser.add_argument("--out", default=str(ROOT / "data" / "full_features.csv"))
     args = parser.parse_args()
 
     edges = build_edge_table(Path(args.mat_dir))

@@ -9,15 +9,16 @@ import scipy.linalg as LA
 import bct
 import networkx as nx
 
-# Find the normalized folder
-base_dir = r'C:\Users\namra\Downloads\CSE_575\normalized'
+# Find the normalized folder (data/normalized next to this script)
+script_dir = os.path.dirname(os.path.abspath(__file__))
+base_dir = os.path.join(script_dir, 'data', 'normalized')
 
 #glob will find every single .mat file, even if it is nested inside sub folders
-mat_files = glob.glob(os.path.join(base_dir, '**', '*.mat'), recursive=True)
+mat_files = sorted(glob.glob(os.path.join(base_dir, '**', '*.mat'), recursive=True))
 
 if not mat_files:
     print(f"Error: No .mat files found in {base_dir}. Check folder path.")
-    exit()
+    exit(1)
 
 print(f"Found {len(mat_files)} normalized .mat files. Starting feature extraction...")
 
@@ -81,8 +82,8 @@ print("\n--- Feature Extraction Complete ---")
 print(f"Final Feature Matrix Shape (X): {X.shape}")
 print(f"Total Subjects Processed: {len(subject_ids)}")
 
-np.save('extracted_features_X.npy', X)
-np.save('subject_ids.npy', subject_ids)
+np.save(os.path.join(script_dir, 'extracted_features_X.npy'), X)
+np.save(os.path.join(script_dir, 'subject_ids.npy'), subject_ids)
 
 # 4. Generate Clean Column Headers
 columns = []
@@ -97,6 +98,6 @@ for i, j in itertools.combinations(range(70), 2):
 df = pd.DataFrame(X, columns=columns)
 df.insert(0, 'Subject_ID', subject_ids)
 
-output_csv = 'organized_brain_features.csv'
+output_csv = os.path.join(script_dir, 'organized_brain_features.csv')
 df.to_csv(output_csv, index=False)
 print(f"Successfully saved normalized features to '{output_csv}'!")

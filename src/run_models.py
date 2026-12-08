@@ -15,6 +15,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 
+ROOT = Path(__file__).resolve().parent.parent
+
 FEATURE_PREFIXES = {
     "cluster": "cluster_node_",
     "pagerank": "pagerank_node_",
@@ -36,7 +38,7 @@ PRIMARY_MODEL = "svm_kbest"
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Evaluatee brain connectivity classifiers")
-    parser.add_argument("--data", default="data/full_features.csv")
+    parser.add_argument("--data", default=str(ROOT / "data" / "full_features.csv"))
     parser.add_argument("--out", default=None)
     parser.add_argument("--outer", type=int, default=5)
     parser.add_argument("--repeats", type=int, default=5)
@@ -53,7 +55,7 @@ def parse_args():
         args.n_perm = 5
 
     if args.out is None:
-        args.out = "results_quick" if args.quick else "results"
+        args.out = str(ROOT / ("results_quick" if args.quick else "results"))
     if args.outer < 2 or args.inner < 2 or args.repeats < 1 or args.n_perm < 1:
         parser.error("--outer and --inner must be >= 2; repeats and permutations >= 1")
 

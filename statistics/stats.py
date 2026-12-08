@@ -3,6 +3,10 @@ import pandas
 import numpy
 from scipy.stats import t, norm
 import matplotlib.pyplot as plt
+import os
+
+# Folder of this script, so it can be run from any working directory
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Constants
 BASELINE = 64 / 114
@@ -14,7 +18,7 @@ PAPER_ACCURACY = 0.93
 
 
 def calculation():
-    df = pandas.read_csv('../results/fold_scores.csv')
+    df = pandas.read_csv(os.path.join(HERE, '..', 'results', 'fold_scores.csv'))
 
     head = df.head()
     shape = df.shape
@@ -99,7 +103,7 @@ def calculation():
     # Part 2 - Checking Chance with 10000 Permutations
 
     # Calculations
-    string = f"../results_perm{PERMUTATIONS}/permutation.csv"
+    string = os.path.join(HERE, '..', f"results_perm{PERMUTATIONS}", "permutation.csv")
     df_10000permutations = pandas.read_csv(string)
 
     observed_score = df_10000permutations['observed'].iloc[0]
@@ -361,7 +365,7 @@ def histogram_permutations(df, mean):
     plt.ylim(top=650)
     plt.tight_layout()  
 
-    plt.savefig('permutation_histogram.png', dpi=300)
+    plt.savefig(os.path.join(HERE, 'permutation_histogram.png'), dpi=300)
 
 def errorbar_plot(mean, upper, lower, upper_corrected, lower_corrected, chance):
 
@@ -380,7 +384,7 @@ def errorbar_plot(mean, upper, lower, upper_corrected, lower_corrected, chance):
     plt.legend()
     plt.tight_layout()
 
-    plt.savefig("Part 1 - CI vs Corrected CI.png", dpi=300)
+    plt.savefig(os.path.join(HERE, "Part 1 - CI vs Corrected CI.png"), dpi=300)
 
 def errorbar_plot_part3(mean, lower_corrected, upper_corrected, baseline):
 
@@ -400,7 +404,7 @@ def errorbar_plot_part3(mean, lower_corrected, upper_corrected, baseline):
     plt.legend(loc="upper right")
     plt.tight_layout()
 
-    plt.savefig("Part 3 - Interval.png", dpi=300)
+    plt.savefig(os.path.join(HERE, "Part 3 - Interval.png"), dpi=300)
 
 
 def main():

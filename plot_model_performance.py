@@ -1,15 +1,11 @@
 """Figure 2: team model balanced accuracy, chance benchmark, separate published reference."""
 from pathlib import Path
-from zipfile import ZipFile
-import io
 import pandas as pd
 import matplotlib.pyplot as plt
 
-ROOT=Path('/mnt/data')
-ZIP=ROOT/'CSE575_Brain_Network_Analysis-main.zip'
-OUT=ROOT/'brain_visualization_preview'/'model_performance.png'
-with ZipFile(ZIP) as z:
-    metrics=pd.read_csv(io.BytesIO(z.read('CSE575_Brain_Network_Analysis-main/results/metrics.csv')))
+ROOT=Path(__file__).resolve().parent
+OUT=ROOT/'model_performance.png'
+metrics=pd.read_csv(ROOT/'results'/'metrics.csv')
 chosen=[('all','svm_kbest','SVM + feature selection'),('all','l1_logreg','L1 logistic regression'),('all','svm_nosel','SVM (all features)'),('ebc_only','svm_nosel','SVM (edge betweenness only)')]
 rows=[metrics[(metrics.feature_set==f)&(metrics.model==m)].iloc[0] for f,m,_ in chosen]
 vals=[r.bal_acc_mean*100 for r in rows]

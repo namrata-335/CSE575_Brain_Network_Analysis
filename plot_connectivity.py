@@ -1,35 +1,32 @@
 """Create sex-label-stratified mean connectivity heatmaps from the project files.
-Run: python plot_connectivity.py --normalized /path/normalized.zip --repo /path/CSE575_Brain_Network_Analysis-main.zip
+Run: python plot_connectivity.py   (defaults: data/normalized and data/Subject_Data.xlsx in this repo)
 The dataset codes 0/1; verify which corresponds to male/female before relabeling.
 """
-import argparse,io,re,zipfile
+import argparse,glob,os,re
 import numpy as np,pandas as pd,scipy.io as sio
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm, LinearSegmentedColormap
+ROOT=os.path.dirname(os.path.abspath(__file__))
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--normalized',required=True);p.add_argument('--repo',required=True);p.add_argument('--output',default='connectivity_by_sex_label.png');a=p.parse_args()
- with zipfile.ZipFile(a.repo) as z:
-  fname=next(n for n in z.namelist() if n.endswith('/data/Subject_Data.xlsx'))
-  labels=pd.read_excel(io.BytesIO(z.read(fname)))
+ p=argparse.ArgumentParser();p.add_argument('--normalized',default=os.path.join(ROOT,'data','normalized'));p.add_argument('--labels',default=os.path.join(ROOT,'data','Subject_Data.xlsx'));p.add_argument('--output',default=os.path.join(ROOT,'connectivity_by_sex_label.png'));a=p.parse_args()
+ labels=pd.read_excel(a.labels)
  labels=labels.loc[labels['match'].eq(True),['metainfo','Sex']].copy()
  labels['Subject_ID']=labels['metainfo'].astype(str).str.extract(r'(M\d+)')[0]
  labels=labels.dropna(subset=['Subject_ID','Sex']).drop_duplicates('Subject_ID').set_index('Subject_ID')
  groups={0:[],1:[]};ids={0:[],1:[]}
- with zipfile.ZipFile(a.normalized) as z:
-  for f in z.namelist():
-   if not f.endswith('.mat'):continue
-   m=re.search(r'M\d+',f)
-   if not m or m.group() not in labels.index:continue
-   sex=int(labels.loc[m.group(),'Sex'])
-   if sex not in groups:continue
-   d=sio.loadmat(io.BytesIO(z.read(f)))
-   vals=[v for k,v in d.items() if not k.startswith('__')]
-   W=vals[0].toarray() if hasattr(vals[0], "toarray") else np.asarray(vals[0],dtype=float)
-   if W.shape!=(70,70):continue
-   W=(W+W.T)/2 # match team's undirected network treatment
-   np.fill_diagonal(W,0)
-   groups[sex].append(W);ids[sex].append(m.group())
+ for f in sorted(glob.glob(os.path.join(a.normalized,'**','*.mat'),recursive=True)):
+  m=re.search(r'M\d+',os.path.basename(f))
+  if not m or m.group() not in labels.index:continue
+  sex=int(labels.loc[m.group(),'Sex'])
+  if sex not in groups:continue
+  d=sio.loadmat(f)
+  vals=[v for k,v in d.items() if not k.startswith('__')]
+  W=vals[0].toarray() if hasattr(vals[0], "toarray") else np.asarray(vals[0],dtype=float)
+  if W.shape!=(70,70):continue
+  W=(W+W.T)/2 # match team's undirected network treatment
+  np.fill_diagonal(W,0)
+  groups[sex].append(W);ids[sex].append(m.group())
  assert all(groups.values()),'No labeled matrices matched'
  avg={s:np.mean(groups[s],axis=0) for s in (0,1)}
  diff=avg[1]-avg[0]
