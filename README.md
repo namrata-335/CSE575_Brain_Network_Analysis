@@ -4,7 +4,7 @@
 
 We used structural brain connectivity data from 114 subjects to predict sex. We extracted graph features from 70x70 connectivity matrices and trained SVM and L1 logistic regression models using nested cross-validation.
 
-Our project attempts to replicate Duarte-Carvajalino et al. (2012), NeuroImage 59(4):3784-3804.
+Our project attempts to replicate Duarte-Carvajalino et al. (2012), NeuroImage.
 
 ## Setup
 
